@@ -1,0 +1,266 @@
+html
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>یارییا خائین - وەشانی بادینی</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1351&q=80') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(0, 0, 0, 0.85);
+            max-width: 500px;
+            margin: 20px auto;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 25px rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        h1 { color: #2ecc71; text-shadow: 2px 2px 5px black; font-size: 32px; margin-top: 0; }
+
+        input, select, button {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 12px;
+            border: none;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        input { background: white; color: black; }
+
+        button {
+            background-color: #27ae60;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            display: block;
+        }
+
+        button:hover { background-color: #2ecc71; transform: scale(1.02); }
+
+        .player-list { list-style: none; padding: 0; margin: 20px 0; }
+        
+        .player-item { 
+            background: rgba(255,255,255,0.1); 
+            padding: 12px; 
+            margin: 8px 0; 
+            border-radius: 10px; 
+            display: flex; 
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .remove-btn {
+            background: #c0392b;
+            width: auto;
+            padding: 5px 12px;
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .hidden { display: none; }
+        
+        .card-display {
+            background: #f1c40f;
+            color: #2c3e50;
+            padding: 50px 20px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .category-box { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 15px; margin-bottom: 20px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; text-align: right; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>یارییا خائینی 🕵️‍♂️</h1>
+    
+    <div id="setup-screen">
+        <div class="category-box">
+            <label>کەتیگۆریەکێ هەلبژێرە:</label>
+            <select id="category-select">
+                <option value="تەپاپێ">یاریزانێن تەپاپێ (ناڤدار)</option>
+                <option value="کەسایەتی">کەسایەتی و ناڤدار</option>
+                <option value="تشتێن_ناڤمال">تشتێن ناڤ مالێ</option>
+                <option value="خوارن">خوارنێن کوردی و جیهانی</option>
+                <option value="ئاژەڵ">ئاژەڵێن نیاس</option>
+                <option value="Random">تێکەل (هەمی پێکڤە)</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="player-name" placeholder="ناڤێ هەڤالەکێ بنڤیسە..." onkeypress="handleKeyPress(event)">
+            <button onclick="addPlayer()" style="width: 150px;">زێدە بکە +</button>
+        </div>
+
+        <ul id="player-list-ui" class="player-list"></ul>
+        
+        <button id="start-btn" class="hidden" onclick="startGame()" style="background: #e67e22;">دەستپێکە! ▶️</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <h2 id="turn-name">---</h2>
+        <p id="instruction-text">مۆبایلێ بدە ڤی کەسی و کلیک ل سەر کارتێ بکە:</p>
+        
+        <div id="card" class="card-display" onclick="revealWord()">
+            نیشان بدە 👁️
+        </div>
+
+        <button id="next-player-btn" class="hidden" onclick="nextPlayer()">یێ دی لێ بدەت ⏭️</button>
+        <button id="finish-btn" class="hidden" onclick="resetGame()" style="background: #c0392b;">دوبارە دەستپێکرن 🔄</button>
+    </div>
+</div>
+
+<script>
+    const data = {
+        "تەپاپێ": ["Messi", "Ronaldo", "Neymar", "Mbappe", "Benzema", "Modric", "Lewandowski", "Vinicius"],
+        "کەسایەتی": ["Charles Oliveira", "Elon Musk", "MrBeast", "Jackie Chan", "The Rock", "Spider-Man", "Batman"],
+        "تشتێن_ناڤمال": ["کورسی", "مێز", "قەنەفە", "تەلەفزیۆن", "سەلاجە", "سپلیت", "پەردە", "فرچێ ددانا"],
+        "خوارن": ["یاپراخ", "کفتە", "پیزا", "بەرگر", "بریانی", "شۆربە", "کباب", "مەقەلۆبە"],
+        "ئاژەڵ": ["شێر", "پڵنگ", "فیل", "کەرۆشک", "پێشی", "سە", "ئەسپ", "میمیک"]
+    };
+
+    let players = [];
+    let gameData = { imposterIndex: -1, word: "", currentIndex: 0 };
+
+    // Function to handle "Enter" key inside the input
+    function handleKeyPress(e) {
+        if (e.key === 'Enter') {
+            addPlayer();
+        }
+    }
+
+    function addPlayer() {
+        const nameInput = document.getElementById('player-name');
+        const name = nameInput.value.trim();
+        
+        if (name !== "") {
+            players.push(name);
+            nameInput.value = ''; // Clear input
+            nameInput.focus();    // Keep focus for next entry
+            renderPlayers();
+        } else {
+            alert("تکایە ناڤەکێ بنڤیسە!");
+        }
+    }
+
+    function renderPlayers() {
+        const list = document.getElementById('player-list-ui');
+        list.innerHTML = '';
+        
+        players.forEach((p, index) => {
+            const li = document.createElement('li');
+            li.className = 'player-item';
+            li.innerHTML = `
+                <span>${index + 1}. ${p}</span>
+                <button class="remove-btn" onclick="removePlayer(${index})">لادان</button>
+            `;
+            list.appendChild(li);
+        });
+
+        // Show start button only if 3 or more players
+        const startBtn = document.getElementById('start-btn');
+        if (players.length >= 3) {
+            startBtn.classList.remove('hidden');
+        } else {
+            startBtn.classList.add('hidden');
+        }
+    }
+
+    function removePlayer(index) {
+        players.splice(index, 1);
+        renderPlayers();
+    }
+
+    function startGame() {
+        const cat = document.getElementById('category-select').value;
+        let selectedList = [];
+        
+        if (cat === "Random") {
+            Object.values(data).forEach(arr => selectedList.push(...arr));
+        } else {
+            selectedList = data[cat];
+        }
+
+        gameData.word = selectedList[Math.floor(Math.random() * selectedList.length)];
+        gameData.imposterIndex = Math.floor(Math.random() * players.length);
+        gameData.currentIndex = 0;
+
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        document.getElementById('finish-btn').classList.add('hidden');
+        showTurn();
+    }
+
+    function showTurn() {
+        document.getElementById('turn-name').innerText = "نۆکا ( " + players[gameData.currentIndex] + " ) یە";
+        const card = document.getElementById('card');
+        card.innerText = "نیشان بدە 👁️";
+        card.style.background = "#f1c40f";
+        card.style.color = "#2c3e50";
+        document.getElementById('next-player-btn').classList.add('hidden');
+    }
+
+    function revealWord() {
+        const card = document.getElementById('card');
+        
+        // Prevent clicking again if word is already shown
+        if (card.innerText !== "نیشان بدە 👁️") return;
+
+        if (gameData.currentIndex === gameData.imposterIndex) {
+            card.innerText = "تو خائینی! 🤫\n(چ پەیڤ نینن)";
+            card.style.background = "#e74c3c";
+            card.style.color = "white";
+        } else {
+            card.innerText = "پەیڤ ئەڤەیە:\n" + gameData.word;
+            card.style.background = "#2ecc71";
+            card.style.color = "white";
+        }
+        
+        if (gameData.currentIndex < players.length - 1) {
+            document.getElementById('next-player-btn').classList.remove('hidden');
+        } else {
+            document.getElementById('finish-btn').classList.remove('hidden');
+        }
+    }
+
+    function nextPlayer() {
+        gameData.currentIndex++;
+        showTurn();
+    }
+
+    function resetGame() {
+        // Go back to setup and clear player list or just restart with same players?
+        // Let's go back to setup but keep the names.
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('setup-screen').classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>
